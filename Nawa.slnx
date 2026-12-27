@@ -1,3 +1,5 @@
 <Solution>
-  <Project Path="Nawa.csproj" />
+  <Project Path="Nawa.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
 </Solution>

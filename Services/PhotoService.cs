@@ -51,6 +51,38 @@ public abstract partial class PhotoService
 
     protected virtual Task TrackAsync(Photo photo) => Task.CompletedTask;
 
+    // Where each fixed-order topic starts this launch, and how many pages it has.
+    private readonly Dictionary<string, (int Start, int Pages)> _rotations = [];
+
+    /// <summary>
+    /// For a topic whose photos always come in the same order. It starts at a random page, picked once per launch
+    /// from the first few, and wraps round to the pages before it at the end, so each launch opens on different
+    /// photos without leaving any out. <paramref name="load"/> gets the real page number and returns that page and
+    /// how many pages the topic has.
+    /// </summary>
+    protected async Task<PhotoPage> RotatedAsync(string topic, int page, Func<int, Task<(PhotoPage Page, int Pages)>> load)
+    {
+        if (!_rotations.TryGetValue(topic, out var rotation))
+        {
+            var first = await load(1);
+            // Not too far in: further down, the photos match the topic less well.
+            _rotations[topic] = rotation = (Random.Shared.Next(Math.Clamp(first.Pages, 1, 6)), Math.Max(1, first.Pages));
+            if (rotation.Start == 0 && page == 1) return Shuffled(first.Page with { HasMore = rotation.Pages > 1 });
+        }
+        var (start, pages) = rotation;
+        if (page > pages) return new PhotoPage([], false);
+        var result = await load((start + page - 1) % pages + 1);
+        return Shuffled(result.Page with { HasMore = page < pages });
+    }
+
+    /// <summary>The page's photos in a random order, so a page that's always the same doesn't look it.</summary>
+    protected static PhotoPage Shuffled(PhotoPage page)
+    {
+        var photos = page.Photos.ToArray();
+        Random.Shared.Shuffle(photos);
+        return page with { Photos = [.. photos] };
+    }
+
     public async Task<Download> DownloadAsync(Photo photo, bool original = false)
     {
         await TrackAsync(photo);

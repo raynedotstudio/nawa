@@ -88,8 +88,9 @@ public sealed class AllSources : PhotoService
             && asking.All(s => s.Done))
             throw error; // every one failed: say why rather than showing nothing
 
-        // Mixed in turn, one from each, so the grid isn't one service after another.
-        var lists = results.Where(r => r is not null).Select(r => r!).ToList();
+        // Mixed in turn, one from each, so the grid isn't one service after another; which goes first changes too.
+        var lists = results.Where(r => r is not null).Select(r => r!).ToArray();
+        Random.Shared.Shuffle(lists);
         var mixed = new List<Photo>();
         for (var i = 0; lists.Any(l => i < l.Count); i++)
             mixed.AddRange(lists.Where(l => i < l.Count).Select(l => l[i]).Where(p => IsNew(p, feed.Titles)));

@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -60,7 +61,10 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         AppTitleBar.Window = this;
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Nawa.ico"));
+        // The taskbar button and its thumbnail use the taskbar icon; Alt+Tab and the window's menu the title bar one.
+        var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Nawa.ico");
+        AppWindow.SetTaskbarIcon(icon);
+        AppWindow.SetTitleBarIcon(icon);
         ApplyTheme(Settings.Theme);
 
         // Pages slide in, but leave at once so two are never on screen together. The viewer has no animation of its
@@ -88,10 +92,42 @@ public sealed partial class MainWindow : Window
             presenter.PreferredMinimumHeight = (int)(480 * scale);
         }
 
+        StyleTitle();
         ShuffleToggle.IsChecked = _shuffle = Settings.Shuffle;
         ShowSetTarget();
         ServicePicker.ItemsSource = PhotoService.All;
         ServicePicker.SelectedItem = PhotoService.All.FirstOrDefault(s => s.Name == Settings.Service) ?? _service;
+    }
+
+    /// <summary>
+    /// Gives the title bar's "nawa" the title font and the wordmark's bold italic "w". The title bar only takes plain text for its title,
+    /// and anything else put there sits apart from the icon, so the text it shows is styled once it's on screen.
+    /// </summary>
+    private void StyleTitle()
+    {
+        if (Descendants(AppTitleBar).OfType<TextBlock>().FirstOrDefault(t => t.Text == "nawa") is not { } title) return;
+        title.FontFamily = (FontFamily)Application.Current.Resources["TitleFontFamily"];
+        title.FontWeight = Microsoft.UI.Text.FontWeights.ExtraLight;
+        title.Inlines.Clear();
+        title.Inlines.Add(new Run { Text = "na" });
+        title.Inlines.Add(new Run
+        {
+            Text = "w",
+            FontFamily = (FontFamily)Application.Current.Resources["WordmarkFontFamily"],
+            FontStyle = Windows.UI.Text.FontStyle.Italic,
+            FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+        });
+        title.Inlines.Add(new Run { Text = "a" });
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            yield return child;
+            foreach (var descendant in Descendants(child)) yield return descendant;
+        }
     }
 
     // Services and topics
@@ -203,6 +239,9 @@ public sealed partial class MainWindow : Window
         BrowseView.Visibility = page == Page.Browse ? Visibility.Visible : Visibility.Collapsed;
         HistoryView.Visibility = page == Page.History ? Visibility.Visible : Visibility.Collapsed;
         SettingsView.Visibility = page == Page.Settings ? Visibility.Visible : Visibility.Collapsed;
+        // No button for the page that's already open; back returns from it.
+        HistoryButton.Visibility = page == Page.History ? Visibility.Collapsed : Visibility.Visible;
+        SettingsButton.Visibility = page == Page.Settings ? Visibility.Collapsed : Visibility.Visible;
         Notifications.Clear();
         if (page == Page.History)
         {

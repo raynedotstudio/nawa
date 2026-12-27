@@ -46,7 +46,8 @@ public class Wikimedia : PhotoService
     }
 
     private static string InCategory(string topic) =>
-        $"&generator=categorymembers&gcmtype=file&gcmlimit={PageSize}&gcmtitle=Category:Featured_pictures_of_{topic}";
+        $"&generator=categorymembers&gcmtype=file&gcmlimit={PageSize}&gcmtitle=Category:Featured_pictures_of_{topic}"
+        + "&gcmsort=timestamp&gcmdir=desc"; // the newest featured pictures first
 
     private async Task<JsonElement> QueryAsync(string query)
     {

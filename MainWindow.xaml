@@ -29,6 +29,8 @@
                 <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
             <Style x:Key="SettingsGroupHeader" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+                <Setter Property="FontFamily" Value="{StaticResource TitleFontFamily}" />
+                <Setter Property="FontWeight" Value="{StaticResource TitleFontWeight}" />
                 <Setter Property="Margin" Value="1,28,0,8" />
             </Style>
         </Grid.Resources>
@@ -202,7 +204,9 @@
             <!-- Settings, in the cards Windows' own Settings app uses -->
             <ScrollViewer x:Name="SettingsView" Visibility="Collapsed">
                 <StackPanel MaxWidth="1000" Padding="24,4,24,32" Spacing="4">
-                    <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" Margin="1,0,0,0" />
+                    <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" FontWeight="{StaticResource TitleFontWeight}"
+                        FontFamily="{StaticResource TitleFontFamily}"
+                        Margin="1,0,0,0" />
 
                     <TextBlock Text="Appearance" Style="{StaticResource SettingsGroupHeader}" />
                     <toolkit:SettingsCard Header="App theme" Description="Light, dark, or the same as Windows">
@@ -296,8 +300,10 @@
                     </toolkit:SettingsCard>
 
                     <TextBlock Text="Unsplash" Style="{StaticResource SettingsGroupHeader}" />
-                    <toolkit:SettingsCard Header="Access key"
-                        Description="Optional. With a key from unsplash.com/developers, nawa uses Unsplash's official API.">
+                    <toolkit:SettingsCard Header="Access key">
+                        <toolkit:SettingsCard.Description>
+                            <TextBlock TextWrapping="Wrap">Optional. With a key from unsplash.com/developers, <Run Text="na" /><Run Text="w" FontStyle="Italic" FontWeight="Bold" /><Run Text="a" /> uses Unsplash's official API.</TextBlock>
+                        </toolkit:SettingsCard.Description>
                         <toolkit:SettingsCard.HeaderIcon>
                             <FontIcon Glyph="&#xE8D7;" />
                         </toolkit:SettingsCard.HeaderIcon>
@@ -309,7 +315,11 @@
                     </toolkit:SettingsCard>
 
                     <TextBlock Text="About" Style="{StaticResource SettingsGroupHeader}" />
-                    <toolkit:SettingsCard x:Name="AboutCard" Header="nawa">
+                    <toolkit:SettingsCard x:Name="AboutCard">
+                        <toolkit:SettingsCard.Header>
+                            <TextBlock AutomationProperties.Name="nawa" FontFamily="{StaticResource TitleFontFamily}"
+                                FontWeight="{StaticResource TitleFontWeight}" FontSize="16"><Run Text="na" /><Run Text="w" FontFamily="{StaticResource WordmarkFontFamily}" FontStyle="Italic" FontWeight="Bold" /><Run Text="a" /></TextBlock>
+                        </toolkit:SettingsCard.Header>
                         <toolkit:SettingsCard.HeaderIcon>
                             <ImageIcon Source="ms-appx:///Assets/Nawa.ico" />
                         </toolkit:SettingsCard.HeaderIcon>
@@ -380,6 +390,8 @@
                     </SplitButton>
                     <!-- The main part does what's picked in settings; the menu does any of them -->
                     <SplitButton x:Name="SetButton" Grid.Column="3" Content="Set as wallpaper" Click="Set_Click">
+                        <!-- Accent colours, as AccentButtonStyle has. The two halves are ordinary buttons inside, so their
+                             own text and hover colours are set too, or they'd turn white on hover. -->
                         <SplitButton.Resources>
                             <ResourceDictionary>
                                 <ResourceDictionary.ThemeDictionaries>
@@ -387,25 +399,53 @@
                                         <StaticResource x:Key="SplitButtonBackground" ResourceKey="AccentFillColorDefaultBrush" />
                                         <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
                                         <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                                        <StaticResource x:Key="SplitButtonBackgroundDisabled" ResourceKey="AccentFillColorDisabledBrush" />
                                         <StaticResource x:Key="SplitButtonForeground" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
                                         <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
                                         <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundDisabled" ResourceKey="TextOnAccentFillColorDisabledBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundSecondary" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundSecondaryPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
                                         <StaticResource x:Key="SplitButtonBorderBrush" ResourceKey="AccentControlElevationBorderBrush" />
                                         <StaticResource x:Key="SplitButtonBorderBrushPointerOver" ResourceKey="AccentControlElevationBorderBrush" />
-                                        <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="AccentFillColorTertiaryBrush" />
-                                        <StaticResource x:Key="SplitButtonBorderBrushDivider" ResourceKey="TextOnAccentFillColorDisabledBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="ControlFillColorTransparentBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushDisabled" ResourceKey="ControlFillColorTransparentBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushDivider" ResourceKey="ControlStrokeColorOnAccentTertiaryBrush" />
+                                        <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonForeground" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
                                     </ResourceDictionary>
                                     <ResourceDictionary x:Key="Light">
                                         <StaticResource x:Key="SplitButtonBackground" ResourceKey="AccentFillColorDefaultBrush" />
                                         <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
                                         <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                                        <StaticResource x:Key="SplitButtonBackgroundDisabled" ResourceKey="AccentFillColorDisabledBrush" />
                                         <StaticResource x:Key="SplitButtonForeground" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
                                         <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
                                         <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundDisabled" ResourceKey="TextOnAccentFillColorDisabledBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundSecondary" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundSecondaryPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
                                         <StaticResource x:Key="SplitButtonBorderBrush" ResourceKey="AccentControlElevationBorderBrush" />
                                         <StaticResource x:Key="SplitButtonBorderBrushPointerOver" ResourceKey="AccentControlElevationBorderBrush" />
-                                        <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="AccentFillColorTertiaryBrush" />
-                                        <StaticResource x:Key="SplitButtonBorderBrushDivider" ResourceKey="TextOnAccentFillColorDisabledBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="ControlFillColorTransparentBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushDisabled" ResourceKey="ControlFillColorTransparentBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushDivider" ResourceKey="ControlStrokeColorOnAccentTertiaryBrush" />
+                                        <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
+                                        <StaticResource x:Key="ButtonForeground" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
                                     </ResourceDictionary>
                                 </ResourceDictionary.ThemeDictionaries>
                             </ResourceDictionary>

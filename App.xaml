@@ -6,6 +6,13 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Zalando Sans Expanded ExtraLight for titles and the nawa wordmark; everything else is Segoe UI. Each file
+                 holds a single weight, so text using them asks for that weight and nothing heavier is imitated. -->
+            <FontFamily x:Key="TitleFontFamily">ms-appx:///Assets/Fonts/ZalandoSans-ExpandedExtraLight.ttf#Zalando Sans Expanded ExtraLight</FontFamily>
+            <FontWeight x:Key="TitleFontWeight">ExtraLight</FontWeight>
+            <!-- For the "w" of the wordmark in a title -->
+            <FontFamily x:Key="WordmarkFontFamily">ms-appx:///Assets/Fonts/ZalandoSans-ExpandedBoldItalic.ttf#Zalando Sans Expanded</FontFamily>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -16,16 +16,25 @@ public class Nasa : PhotoService
         new("Aurora", "aurora", Icons.Haze),
     ];
 
-    public override Task<PhotoPage> GetTopicAsync(string topic, int page) => SearchAsync(topic, page);
+    private const int PageSize = 60;
 
-    public override async Task<PhotoPage> SearchAsync(string query, int page)
+    // Search results always come in the same order, so topics start somewhere different each launch.
+    public override Task<PhotoPage> GetTopicAsync(string topic, int page) =>
+        RotatedAsync(topic, page, p => LoadAsync(topic, p));
+
+    public override async Task<PhotoPage> SearchAsync(string query, int page) => (await LoadAsync(query, page)).Page;
+
+    private async Task<(PhotoPage Page, int Pages)> LoadAsync(string query, int page)
     {
-        var collection = (await GetJsonAsync("https://images-api.nasa.gov/search?media_type=image&page_size=60"
+        var collection = (await GetJsonAsync($"https://images-api.nasa.gov/search?media_type=image&page_size={PageSize}"
             + $"&page={page}&q={Uri.EscapeDataString(query)}")).GetProperty("collection");
         var photos = collection.GetProperty("items").EnumerateArray().Select(ToPhoto).OfType<Photo>().ToList();
         var hasMore = collection.TryGetProperty("links", out var links)
             && links.EnumerateArray().Any(l => Text(l, "rel") == "next");
-        return new PhotoPage(photos, hasMore);
+        // The API goes no further than its first 10,000 results.
+        var total = collection.TryGetProperty("metadata", out var metadata) ? Number(metadata, "total_hits") : 0;
+        var pages = (int)Math.Ceiling(Math.Min(total, 10_000) / (double)PageSize);
+        return (new PhotoPage(photos, hasMore), pages);
     }
 
     private static Photo? ToPhoto(JsonElement item)

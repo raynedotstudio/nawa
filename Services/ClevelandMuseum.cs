@@ -19,15 +19,20 @@ public class ClevelandMuseum : PhotoService
         new("Japan", "japan", Icons.Pen),
     ];
 
-    public override Task<PhotoPage> GetTopicAsync(string topic, int page) => SearchAsync(topic, page);
+    // Search results always come in the same order, so topics start somewhere different each launch.
+    public override Task<PhotoPage> GetTopicAsync(string topic, int page) =>
+        RotatedAsync(topic, page, p => LoadAsync(topic, p));
 
-    public override async Task<PhotoPage> SearchAsync(string query, int page)
+    public override async Task<PhotoPage> SearchAsync(string query, int page) => (await LoadAsync(query, page)).Page;
+
+    private async Task<(PhotoPage Page, int Pages)> LoadAsync(string query, int page)
     {
         var skip = (page - 1) * PageSize;
         var result = await GetJsonAsync("https://openaccess-api.clevelandart.org/api/artworks/?cc0&has_image=1"
             + $"&type=Painting&fields=id,title,creators,images,url&limit={PageSize}&skip={skip}&q={Uri.EscapeDataString(query)}");
         var photos = result.GetProperty("data").EnumerateArray().Select(ToPhoto).OfType<Photo>().ToList();
-        return new PhotoPage(photos, skip + PageSize < Number(result.GetProperty("info"), "total"));
+        var total = Number(result.GetProperty("info"), "total");
+        return (new PhotoPage(photos, skip + PageSize < total), (int)Math.Ceiling(total / (double)PageSize));
     }
 
     private static Photo? ToPhoto(JsonElement item)
