@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "nawa (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "nawa (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
