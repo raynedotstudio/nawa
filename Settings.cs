@@ -60,6 +60,13 @@ public static class Settings
     }
 
     /// <summary>How Windows places the desktop wallpaper: "fill", "fit", "stretch", "center", "tile" or "span".</summary>
+    /// <summary>What the Set as wallpaper button sets: "desktop", "lock" or "both".</summary>
+    public static string SetTarget
+    {
+        get => Read("set-target.txt") is "lock" or "both" ? Read("set-target.txt") : "desktop";
+        set => Write("set-target.txt", value);
+    }
+
     public static string WallpaperFit
     {
         get => Read("wallpaper-fit.txt") is { Length: > 0 } fit ? fit : "fill";

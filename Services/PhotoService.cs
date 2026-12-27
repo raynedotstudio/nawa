@@ -35,7 +35,7 @@ public abstract partial class PhotoService
 {
     public static PhotoService[] All { get; } =
     [
-        new Unsplash(), new WallpaperHub(), new BasicAppleGuy(), new Bing(), new Wallhaven(), new Wikimedia(),
+        new AllSources(), new Unsplash(), new WallpaperHub(), new BasicAppleGuy(), new Bing(), new Wallhaven(), new Wikimedia(),
         new Nasa(), new Telescopes(), new ClevelandMuseum(),
     ];
 

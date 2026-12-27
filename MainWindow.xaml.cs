@@ -84,11 +84,12 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new SizeInt32((int)(1180 * scale), (int)(780 * scale)));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = (int)(860 * scale); // room for everything in the title bar
+            presenter.PreferredMinimumWidth = (int)(720 * scale); // room for the viewer's buttons
             presenter.PreferredMinimumHeight = (int)(480 * scale);
         }
 
         ShuffleToggle.IsChecked = _shuffle = Settings.Shuffle;
+        ShowSetTarget();
         ServicePicker.ItemsSource = PhotoService.All;
         ServicePicker.SelectedItem = PhotoService.All.FirstOrDefault(s => s.Name == Settings.Service) ?? _service;
     }
@@ -108,9 +109,8 @@ public sealed partial class MainWindow : Window
         if (Preview.Visibility == Visibility.Visible && _viewerSource is PhotoFeed) CloseViewer(); // its feed is going
         _feed = null;
         _topic = null;
-        SearchBox.Text = "";
-        SearchBox.Visibility = service.CanSearch ? Visibility.Visible : Visibility.Collapsed;
-        SearchBox.PlaceholderText = service.SearchHint;
+        SetSearchText("");
+        SearchBox.PlaceholderText = SearchFlyoutBox.PlaceholderText = service.SearchHint;
 
         _settingTopics = true;
         TopicFilter.Items.Clear();
@@ -118,6 +118,7 @@ public sealed partial class MainWindow : Window
             TopicFilter.Items.Add(new TokenItem { Content = topic.Name, Tag = topic.Value, Icon = Icons.Create(topic.Icon) });
         TopicFilter.SelectedIndex = 0;
         _settingTopics = false;
+        UpdateSearchLayout();
         OpenTopic(service.Topics[0].Value);
     }
 
@@ -126,7 +127,7 @@ public sealed partial class MainWindow : Window
         MarkSelected(TopicFilter);
         // Nothing selected means a search is showing, or Ctrl+click unselected the token: either way, stay put.
         if (_settingTopics || TopicFilter.SelectedItem is not TokenItem { Tag: string topic }) return;
-        SearchBox.Text = "";
+        SetSearchText("");
         OpenTopic(topic);
     }
 
@@ -156,6 +157,8 @@ public sealed partial class MainWindow : Window
     {
         var query = args.QueryText.Trim();
         if (query == "" || !_service.CanSearch) return;
+        SetSearchText(query);
+        SearchFlyout.Hide();
         ShowPage(Page.Browse);
         _settingTopics = true;
         TopicFilter.SelectedItem = null;
@@ -164,6 +167,28 @@ public sealed partial class MainWindow : Window
         var service = _service;
         Show(page => service.SearchAsync(query, page));
     }
+
+    // Search sits beside the topics while they both fit on one line, and becomes a button that opens it when not.
+
+    private void BrowseHeader_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateSearchLayout();
+
+    private void TopicFilter_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateSearchLayout();
+
+    private void UpdateSearchLayout()
+    {
+        // The tokens' own widths, which stay the same however the row wraps them, so this can't flip back and forth.
+        var tokens = TopicFilter.Items.OfType<TokenItem>().Sum(t => t.ActualWidth + t.Margin.Left + t.Margin.Right + 8);
+        var room = BrowseHeader.ActualWidth - ServicePicker.ActualWidth - BrowseHeader.ColumnSpacing;
+        var compact = room < tokens + SearchBox.Width + BrowseHeader.ColumnSpacing;
+        SearchBox.Visibility = _service.CanSearch && !compact ? Visibility.Visible : Visibility.Collapsed;
+        SearchButton.Visibility = _service.CanSearch && compact ? Visibility.Visible : Visibility.Collapsed;
+        if (!compact) SearchFlyout.Hide();
+    }
+
+    private void SearchFlyout_Opened(object? sender, object e) => SearchFlyoutBox.Focus(FocusState.Programmatic);
+
+    /// <summary>Keeps the search box and the one in the button's flyout the same, so switching between them loses nothing.</summary>
+    private void SetSearchText(string text) => SearchBox.Text = SearchFlyoutBox.Text = text;
 
     // Pages
 
@@ -338,7 +363,7 @@ public sealed partial class MainWindow : Window
 
     private ViewerItem ToViewerItem(object item) => item is HistoryEntry entry
         ? new ViewerItem(entry.Photo, ServiceFor(entry), entry)
-        : new ViewerItem((Photo)item, _viewerService, item);
+        : new ViewerItem((Photo)item, AllSources.OwnerOf((Photo)item) ?? _viewerService, item);
 
     /// <summary>The photos in order, or shuffled with the current one first.</summary>
     private List<ViewerItem> InViewerOrder(IEnumerable<ViewerItem> items, ViewerItem current)
@@ -540,15 +565,30 @@ public sealed partial class MainWindow : Window
 
     private static string AppImages => Path.Combine(Settings.Folder, "Wallpapers");
 
-    private async void Set_Click(object sender, RoutedEventArgs e)
+    private async void Set_Click(SplitButton sender, SplitButtonClickEventArgs args)
     {
-        if (_photo is { } photo) await SetDesktopAsync(photo, _photoService);
+        if (_photo is { } photo) await SetAsync(Settings.SetTarget, photo, _photoService);
     }
 
-    private async void Lock_Click(object sender, RoutedEventArgs e)
+    private async void SetTarget_Click(object sender, RoutedEventArgs e)
     {
-        if (_photo is { } photo) await SetLockScreenAsync(photo, _photoService);
+        if (_photo is { } photo && sender is MenuFlyoutItem { Tag: string target }) await SetAsync(target, photo, _photoService);
     }
+
+    private Task SetAsync(string target, Photo photo, PhotoService service) => target switch
+    {
+        "lock" => SetLockScreenAsync(photo, service),
+        "both" => SetBothAsync(photo, service),
+        _ => SetDesktopAsync(photo, service),
+    };
+
+    /// <summary>The button's label says what it'll set.</summary>
+    private void ShowSetTarget() => SetButton.Content = Settings.SetTarget switch
+    {
+        "lock" => "Set as lock screen",
+        "both" => "Set desktop and lock screen",
+        _ => "Set as wallpaper",
+    };
 
     private async void Save_Click(SplitButton sender, SplitButtonClickEventArgs args)
     {
@@ -591,6 +631,17 @@ public sealed partial class MainWindow : Window
         return "Lock screen set.";
     });
 
+    // Downloaded once for both.
+    private Task SetBothAsync(Photo photo, PhotoService service) => RunAsync(async () =>
+    {
+        var path = await service.DownloadToAsync(photo, AppImages);
+        Wallpaper.SetDesktop(path);
+        await Wallpaper.SetLockScreenAsync(path);
+        History.Add(HistoryAction.Desktop, service, photo, path);
+        History.Add(HistoryAction.LockScreen, service, photo, path);
+        return "Wallpaper and lock screen set.";
+    });
+
     private Task SaveAsync(Photo photo, PhotoService service, SaveSize size) => RunAsync(async () =>
     {
         var download = await service.DownloadAsync(photo, size.IsOriginal);
@@ -622,7 +673,7 @@ public sealed partial class MainWindow : Window
 
     private async Task RunAsync(Func<Task<string>> action)
     {
-        SetButton.IsEnabled = LockButton.IsEnabled = SaveButton.IsEnabled = false;
+        SetButton.IsEnabled = SaveButton.IsEnabled = false;
         Notify("Downloading…", InfoBarSeverity.Informational);
         try
         {
@@ -634,7 +685,7 @@ public sealed partial class MainWindow : Window
         }
         finally
         {
-            SetButton.IsEnabled = LockButton.IsEnabled = SaveButton.IsEnabled = true;
+            SetButton.IsEnabled = SaveButton.IsEnabled = true;
         }
     }
 
@@ -668,7 +719,8 @@ public sealed partial class MainWindow : Window
         foreach (var item in new MenuFlyoutItemBase[]
         {
             Item("Set as wallpaper", "\uE7F4", SetDesktopAsync),
-            Item("Set lock screen", "\uE72E", SetLockScreenAsync),
+            Item("Set as lock screen", "\uE72E", SetLockScreenAsync),
+            Item("Set as desktop and lock screen", "\uE8A9", SetBothAsync),
             new MenuFlyoutSeparator(),
             Item("Save", "\uE74E", (photo, service) => SaveAsync(photo, service, DefaultSize(photo))),
             _menuSaveAs,
@@ -693,7 +745,7 @@ public sealed partial class MainWindow : Window
             var container = _tileMenu.Target as SelectorItem;
             var item = container is null ? null : (ItemsControl.ItemsControlFromItemContainer(container) as ListViewBase)?.ItemFromContainer(container);
             entry = item as HistoryEntry;
-            _menuTarget = (entry?.Photo ?? item as Photo) is { } photo ? (photo, entry is null ? _service : ServiceFor(entry), entry) : null;
+            _menuTarget = (entry?.Photo ?? item as Photo) is { } photo ? (photo, entry is null ? AllSources.OwnerOf(photo) ?? _service : ServiceFor(entry), entry) : null;
         }
         foreach (var menuItem in _tileMenu.Items) menuItem.IsEnabled = _menuTarget is not null;
         if (_menuTarget is not { } target) return;
@@ -708,7 +760,7 @@ public sealed partial class MainWindow : Window
     // History
 
     private static PhotoService ServiceFor(HistoryEntry entry) =>
-        PhotoService.All.FirstOrDefault(s => s.Name == entry.Service) ?? PhotoService.All[0];
+        PhotoService.All.FirstOrDefault(s => s.Name == entry.Service) ?? PhotoService.All.First(s => s is Unsplash);
 
     private static readonly (string Name, string Tag, string Glyph)[] HistoryFilters =
     [
@@ -767,6 +819,7 @@ public sealed partial class MainWindow : Window
         _loadingSettings = true;
         SelectTag(ThemePicker, Settings.Theme);
         SelectTag(FitPicker, Settings.WallpaperFit);
+        SelectTag(SetTargetPicker, Settings.SetTarget);
         SelectTag(SaveSizePicker, Settings.SaveOriginal ? "original" : "default");
         ShuffleSwitch.IsOn = _shuffle;
         RememberViewedSwitch.IsOn = Settings.RememberViewed;
@@ -799,6 +852,13 @@ public sealed partial class MainWindow : Window
     private void FitPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_loadingSettings && TagOf(FitPicker) is { } fit) Settings.WallpaperFit = fit;
+    }
+
+    private void SetTargetPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings || TagOf(SetTargetPicker) is not { } target) return;
+        Settings.SetTarget = target;
+        ShowSetTarget();
     }
 
     private void SaveSizePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)

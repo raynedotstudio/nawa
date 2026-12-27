@@ -45,10 +45,6 @@
             <toolkit:TitleBar.Icon>
                 <ImageIcon Source="ms-appx:///Assets/Nawa.ico" />
             </toolkit:TitleBar.Icon>
-            <toolkit:TitleBar.Content>
-                <AutoSuggestBox x:Name="SearchBox" QueryIcon="Find" MaxWidth="380" Margin="8,0" VerticalAlignment="Center"
-                    QuerySubmitted="Search_Submitted" AutomationProperties.Name="Search" />
-            </toolkit:TitleBar.Content>
             <toolkit:TitleBar.Footer>
                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                     <!-- Subtle buttons, like the caption buttons beside them: no fill or border until hovered -->
@@ -63,12 +59,6 @@
                                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
                                     <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
                                     <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
                                 </ResourceDictionary>
                                 <ResourceDictionary x:Key="Light">
                                     <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
@@ -78,22 +68,10 @@
                                     <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
                                     <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
                                     <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
                                 </ResourceDictionary>
                             </ResourceDictionary.ThemeDictionaries>
                         </ResourceDictionary>
                     </StackPanel.Resources>
-                    <ToggleButton x:Name="ShuffleToggle" Width="40" Height="32" Padding="0" VerticalAlignment="Center" Click="ShuffleToggle_Click"
-                        AutomationProperties.Name="Shuffle" ToolTipService.ToolTip="Shuffle the photos in the viewer">
-                        <FontIcon Glyph="&#xE8B1;" FontSize="16" />
-                    </ToggleButton>
-                    <ComboBox x:Name="ServicePicker" Width="170" Height="32" Margin="0,0,4,0" VerticalAlignment="Center" DisplayMemberPath="Name"
-                        AutomationProperties.Name="Wallpaper service" SelectionChanged="ServicePicker_SelectionChanged" />
                     <Button x:Name="HistoryButton" Style="{StaticResource TitleBarButton}" Click="HistoryButton_Click"
                         AutomationProperties.Name="History" ToolTipService.ToolTip="History">
                         <FontIcon Glyph="&#xE81C;" FontSize="16" />
@@ -113,8 +91,31 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <toolkit:TokenView x:Name="TopicFilter" Margin="24,8,24,6" SelectionMode="Single" IsWrapped="True"
-                    AutomationProperties.Name="Topics" SelectionChanged="TopicFilter_SelectionChanged" />
+                <!-- Topics on the left; the source and search on the right. Search turns into a button when they don't all fit. -->
+                <Grid x:Name="BrowseHeader" Margin="24,8,24,6" ColumnSpacing="12" SizeChanged="BrowseHeader_SizeChanged">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="ServicePicker" Grid.Column="1" Width="170" VerticalAlignment="Top" DisplayMemberPath="Name"
+                        AutomationProperties.Name="Wallpaper service" SelectionChanged="ServicePicker_SelectionChanged" />
+                    <toolkit:TokenView x:Name="TopicFilter" SelectionMode="Single" IsWrapped="True" VerticalAlignment="Top"
+                        AutomationProperties.Name="Topics" SelectionChanged="TopicFilter_SelectionChanged"
+                        SizeChanged="TopicFilter_SizeChanged" />
+                    <AutoSuggestBox x:Name="SearchBox" Grid.Column="2" Width="280" QueryIcon="Find" VerticalAlignment="Top"
+                        QuerySubmitted="Search_Submitted" AutomationProperties.Name="Search" />
+                    <Button x:Name="SearchButton" Grid.Column="2" Width="40" Height="32" Padding="0" VerticalAlignment="Top"
+                        Visibility="Collapsed" AutomationProperties.Name="Search" ToolTipService.ToolTip="Search">
+                        <FontIcon Glyph="&#xE721;" FontSize="16" />
+                        <Button.Flyout>
+                            <Flyout x:Name="SearchFlyout" Placement="BottomEdgeAlignedRight" Opened="SearchFlyout_Opened">
+                                <AutoSuggestBox x:Name="SearchFlyoutBox" Width="300" QueryIcon="Find"
+                                    QuerySubmitted="Search_Submitted" AutomationProperties.Name="Search" />
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
                 <GridView x:Name="PhotoGrid" Grid.Row="1" Padding="18,6,18,18" SelectionMode="None"
                     IsItemClickEnabled="True" ItemContainerStyle="{StaticResource TileStyle}"
                     ContainerContentChanging="Grid_ContainerContentChanging" ItemClick="Photo_Click" SizeChanged="Grid_SizeChanged">
@@ -228,6 +229,18 @@
                             <ComboBoxItem Content="Center" Tag="center" />
                             <ComboBoxItem Content="Tile" Tag="tile" />
                             <ComboBoxItem Content="Span" Tag="span" />
+                        </ComboBox>
+                    </toolkit:SettingsCard>
+
+                    <toolkit:SettingsCard Header="Set as wallpaper button"
+                        Description="What the button sets. Its menu can always set any of them.">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE8A9;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <ComboBox x:Name="SetTargetPicker" MinWidth="200" SelectionChanged="SetTargetPicker_SelectionChanged">
+                            <ComboBoxItem Content="Desktop" Tag="desktop" />
+                            <ComboBoxItem Content="Lock screen" Tag="lock" />
+                            <ComboBoxItem Content="Desktop and lock screen" Tag="both" />
                         </ComboBox>
                     </toolkit:SettingsCard>
 
@@ -352,7 +365,12 @@
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <SplitButton x:Name="SaveButton" Grid.Column="1" Content="Save" Click="Save_Click">
+                    <ToggleButton x:Name="ShuffleToggle" Grid.Column="1" Width="40" Height="32" Padding="0"
+                        Click="ShuffleToggle_Click" AutomationProperties.Name="Shuffle"
+                        ToolTipService.ToolTip="Shuffle the photos">
+                        <FontIcon Glyph="&#xE8B1;" FontSize="16" />
+                    </ToggleButton>
+                    <SplitButton x:Name="SaveButton" Grid.Column="2" Content="Save" Click="Save_Click">
                         <SplitButton.Flyout>
                             <MenuFlyout Placement="TopEdgeAlignedRight">
                                 <MenuFlyoutSubItem x:Name="SaveAsMenu" Text="Save as" />
@@ -360,9 +378,58 @@
                             </MenuFlyout>
                         </SplitButton.Flyout>
                     </SplitButton>
-                    <Button x:Name="LockButton" Grid.Column="2" Content="Set lock screen" Click="Lock_Click" />
-                    <Button x:Name="SetButton" Grid.Column="3" Content="Set as wallpaper" Click="Set_Click"
-                        Style="{ThemeResource AccentButtonStyle}" />
+                    <!-- The main part does what's picked in settings; the menu does any of them -->
+                    <SplitButton x:Name="SetButton" Grid.Column="3" Content="Set as wallpaper" Click="Set_Click">
+                        <SplitButton.Resources>
+                            <ResourceDictionary>
+                                <ResourceDictionary.ThemeDictionaries>
+                                    <ResourceDictionary x:Key="Default">
+                                        <StaticResource x:Key="SplitButtonBackground" ResourceKey="AccentFillColorDefaultBrush" />
+                                        <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForeground" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrush" ResourceKey="AccentControlElevationBorderBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushPointerOver" ResourceKey="AccentControlElevationBorderBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushDivider" ResourceKey="TextOnAccentFillColorDisabledBrush" />
+                                    </ResourceDictionary>
+                                    <ResourceDictionary x:Key="Light">
+                                        <StaticResource x:Key="SplitButtonBackground" ResourceKey="AccentFillColorDefaultBrush" />
+                                        <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForeground" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrush" ResourceKey="AccentControlElevationBorderBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushPointerOver" ResourceKey="AccentControlElevationBorderBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                                        <StaticResource x:Key="SplitButtonBorderBrushDivider" ResourceKey="TextOnAccentFillColorDisabledBrush" />
+                                    </ResourceDictionary>
+                                </ResourceDictionary.ThemeDictionaries>
+                            </ResourceDictionary>
+                        </SplitButton.Resources>
+                        <SplitButton.Flyout>
+                            <MenuFlyout Placement="TopEdgeAlignedRight">
+                                <MenuFlyoutItem Text="Desktop" Tag="desktop" Click="SetTarget_Click">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE7F4;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Lock screen" Tag="lock" Click="SetTarget_Click">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE72E;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Desktop and lock screen" Tag="both" Click="SetTarget_Click">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE8A9;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </SplitButton.Flyout>
+                    </SplitButton>
                 </Grid>
             </Grid>
 

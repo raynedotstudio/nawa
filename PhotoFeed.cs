@@ -35,8 +35,9 @@ public partial class PhotoFeed(Func<int, Task<PhotoPage>> loadPage)
                 var result = await loadPage(_page + 1);
                 _page++;
                 HasMoreItems = result.HasMore;
-                // Pages shift as new photos arrive, so the same photo can come back twice.
-                foreach (var photo in result.Photos.Where(p => _ids.Add(p.Id)))
+                // Pages shift as new photos arrive, so the same photo can come back twice. Ids are only unique
+                // within a service, so the page address tells photos from different services apart.
+                foreach (var photo in result.Photos.Where(p => _ids.Add($"{p.PageUrl}#{p.Id}")))
                 {
                     Add(photo);
                     added++;

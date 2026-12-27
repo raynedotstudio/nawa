@@ -10,17 +10,25 @@ namespace Nawa.Services;
 /// <summary>
 /// Wallpapers from basicappleguy.com, read from its blog's Wallpaper category as JSON (a Squarespace feature). Each post
 /// holds several wallpapers, each a mock-up image followed by download links per device; this uses the Mac version.
-/// Those are full-size uploads the server can't resize, so tiles show the mock-up and the large view loads the real file.
-/// Mac versions in HEIC are skipped, since Windows needs an extension to read them.
+/// Those are full-size uploads (often 8 MB or more) that Squarespace can't resize, and the mock-ups show phones rather
+/// than the wallpaper, so tiles and the large view use copies made by wsrv.nl, an open-source image resizing service.
+/// It also turns the Mac versions that are in HEIC, which Windows needs an extension to read, into JPEG.
 /// </summary>
 public partial class BasicAppleGuy : PhotoService
 {
     private const string Site = "https://basicappleguy.com";
     private const string Feed = Site + "/basicappleblog/category/Wallpaper?format=json";
 
-    // The feed doesn't give sizes, so they're read from the start of each file: slowly, so remembered and a few at once.
-    private static readonly ConcurrentDictionary<string, (int Width, int Height)> Sizes = new();
-    private static readonly SemaphoreSlim Probes = new(8);
+    private const string Resizer = "https://wsrv.nl/?url=";
+
+    // The feed doesn't give sizes, so they're read from the start of each file: many at once, and remembered between
+    // runs so a page seen before loads without reading any.
+    private static readonly string SizesFile = Path.Combine(Settings.Folder, "basicappleguy-sizes.json");
+    private static readonly ConcurrentDictionary<string, Size> Sizes = LoadSizes();
+    private static readonly SemaphoreSlim Probes = new(24);
+    private static readonly SemaphoreSlim Saving = new(1);
+
+    public record struct Size(int Width, int Height);
 
     // Squarespace pages by the publish time of the last post on the page before.
     private readonly Dictionary<int, string> _offsets = new() { [1] = "" };
@@ -58,35 +66,41 @@ public partial class BasicAppleGuy : PhotoService
     private static async Task<List<Photo>> ToPhotosAsync(List<JsonElement> posts)
     {
         var found = posts.SelectMany(Wallpapers).DistinctBy(w => w.File).ToList();
+        var unknown = found.Count(w => !Sizes.ContainsKey(w.File));
         var sizes = await Task.WhenAll(found.Select(w => SizeOfAsync(w.File)));
+        if (unknown > 0) await SaveSizesAsync();
         return [.. found.Zip(sizes)
             .Where(pair => pair.Second is { Width: >= 1920 } size && size.Width >= size.Height)
             .Select(pair => pair.First.ToPhoto(pair.Second!.Value))];
     }
 
-    private record Wallpaper(string Id, string Title, string PostUrl, string Mockup, string File)
+    private record Wallpaper(string Id, string Title, string PostUrl, string File)
     {
-        public Photo ToPhoto((int Width, int Height) size) => new(Id, Title, "Basic Apple Guy", Site, PostUrl,
-            $"{Mockup}?format=500w", File, File, size.Width, size.Height);
+        public Photo ToPhoto(Size size)
+        {
+            // A HEIC file is saved and set as a full-size JPEG instead, since Windows may not be able to read it.
+            var heic = File.EndsWith(".heic", StringComparison.OrdinalIgnoreCase);
+            return new Photo(Id, Title, "Basic Apple Guy", Site, PostUrl,
+                Thumbnail: Resized(File, "w=640&output=jpg&q=80"),
+                Preview: Resized(File, "w=2560&output=jpg&q=85"),
+                Full: heic ? Resized(File, "output=jpg&q=95") : File,
+                size.Width, size.Height);
+        }
     }
+
+    private static string Resized(string url, string options) => $"{Resizer}{Uri.EscapeDataString(url)}&{options}";
 
     private static IEnumerable<Wallpaper> Wallpapers(JsonElement post)
     {
         if (Text(post, "body") is not { } body || Text(post, "fullUrl") is not { } path || !path.StartsWith('/')) yield break;
         var postTitle = WebUtility.HtmlDecode(Text(post, "title") ?? "Wallpaper");
-        string? mockup = null; // the image shown just above each set of links
         foreach (Match match in Links().Matches(body))
         {
-            if (match.Groups["image"].Success)
-            {
-                mockup = match.Groups["image"].Value;
-                continue;
-            }
             var file = match.Groups["file"].Value;
-            if (mockup is null || MacFile().Match(file) is not { Success: true } mac) continue;
+            if (MacFile().Match(file) is not { Success: true } mac) continue;
             var name = NameFrom(mac.Groups["name"].Value);
             yield return new Wallpaper(Uri.UnescapeDataString(file[3..]), name == "" ? postTitle : $"{postTitle} · {name}",
-                Site + path, mockup, Site + file);
+                Site + path, Site + file);
         }
     }
 
@@ -99,7 +113,7 @@ public partial class BasicAppleGuy : PhotoService
         return string.Join(' ', name.Split([' ', '_', '-'], StringSplitOptions.RemoveEmptyEntries));
     }
 
-    private static async Task<(int Width, int Height)?> SizeOfAsync(string url)
+    private static async Task<Size?> SizeOfAsync(string url)
     {
         if (Sizes.TryGetValue(url, out var known)) return known;
         await Probes.WaitAsync();
@@ -127,12 +141,62 @@ public partial class BasicAppleGuy : PhotoService
         }
     }
 
-    /// <summary>Width and height from the start of a PNG or JPEG file.</summary>
-    private static (int Width, int Height)? ImageSize(ReadOnlySpan<byte> data)
+    private static ConcurrentDictionary<string, Size> LoadSizes()
+    {
+        try
+        {
+            if (File.Exists(SizesFile))
+                return new(JsonSerializer.Deserialize<Dictionary<string, Size>>(File.ReadAllText(SizesFile)) ?? []);
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+        {
+            // Read again from the files instead.
+        }
+        return new();
+    }
+
+    private static async Task SaveSizesAsync()
+    {
+        await Saving.WaitAsync();
+        try
+        {
+            Directory.CreateDirectory(Settings.Folder);
+            var temp = SizesFile + ".tmp";
+            await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(Sizes));
+            File.Move(temp, SizesFile, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Only a cache: the sizes are read again next time.
+        }
+        finally
+        {
+            Saving.Release();
+        }
+    }
+
+    /// <summary>Width and height from the start of a PNG, JPEG or HEIC file.</summary>
+    private static Size? ImageSize(ReadOnlySpan<byte> data)
     {
         ReadOnlySpan<byte> png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
         if (data.Length >= 24 && data[..8].SequenceEqual(png))
-            return ((int)BinaryPrimitives.ReadUInt32BigEndian(data[16..]), (int)BinaryPrimitives.ReadUInt32BigEndian(data[20..]));
+            return new((int)BinaryPrimitives.ReadUInt32BigEndian(data[16..]), (int)BinaryPrimitives.ReadUInt32BigEndian(data[20..]));
+
+        // HEIC keeps sizes in "ispe" boxes: one for the whole image and one for each tile it's made of, so the largest.
+        if (data.Length >= 12 && data[4..8].SequenceEqual("ftyp"u8))
+        {
+            Size? largest = null;
+            for (var at = data.IndexOf("ispe"u8); at >= 0 && at + 16 <= data.Length;)
+            {
+                var size = new Size((int)BinaryPrimitives.ReadUInt32BigEndian(data[(at + 8)..]),
+                    (int)BinaryPrimitives.ReadUInt32BigEndian(data[(at + 12)..]));
+                if (largest is null || (long)size.Width * size.Height > (long)largest.Value.Width * largest.Value.Height)
+                    largest = size;
+                var next = data[(at + 4)..].IndexOf("ispe"u8);
+                at = next < 0 ? -1 : at + 4 + next;
+            }
+            return largest;
+        }
 
         if (data.Length < 4 || data[0] != 0xFF || data[1] != 0xD8) return null;
         var i = 2;
@@ -144,16 +208,16 @@ public partial class BasicAppleGuy : PhotoService
             if (marker is 0x01 or >= 0xD0 and <= 0xD7) { i += 2; continue; } // no length
             // Start-of-frame markers hold the size; C4, C8 and CC share the range but aren't frames.
             if (marker is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC)
-                return (BinaryPrimitives.ReadUInt16BigEndian(data[(i + 7)..]), BinaryPrimitives.ReadUInt16BigEndian(data[(i + 5)..]));
+                return new(BinaryPrimitives.ReadUInt16BigEndian(data[(i + 7)..]), BinaryPrimitives.ReadUInt16BigEndian(data[(i + 5)..]));
             i += 2 + BinaryPrimitives.ReadUInt16BigEndian(data[(i + 2)..]);
         }
         return null;
     }
 
-    [GeneratedRegex("""data-src="(?<image>https://images\.squarespace-cdn\.com/[^"?]+)"|href="(?<file>/s/[^"?#]+)"[^>]*>""")]
+    [GeneratedRegex("""href="(?<file>/s/[^"?#]+)"[^>]*>""")]
     private static partial Regex Links();
 
-    [GeneratedRegex(@"^/s/(?<name>[^/]+[_-]Mac(?:[_-][^/.]*)?)\.(?:png|jpe?g)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^/s/(?<name>[^/]+[_-]Mac(?:[_-][^/.]*)?)\.(?:png|jpe?g|heic)$", RegexOptions.IgnoreCase)]
     private static partial Regex MacFile();
 
     // With the suffix Squarespace adds when a file name is reused: "Blue_Mac-hftl", "GoldenGate_Mac-2".
