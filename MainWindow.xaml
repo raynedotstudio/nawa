@@ -1,0 +1,376 @@
+<Window x:Class="Nawa.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Nawa"
+    xmlns:services="using:Nawa.Services"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
+    xmlns:behaviors="using:CommunityToolkit.WinUI.Behaviors"
+    xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
+    Title="nawa">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Root" Loaded="Root_Loaded" KeyDown="Root_KeyDown" KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.Resources>
+            <Style x:Key="TileStyle" TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                <Setter Property="Margin" Value="6" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            </Style>
+            <LinearGradientBrush x:Key="TileShade" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#00000000" Offset="0" />
+                <GradientStop Color="#B0000000" Offset="1" />
+            </LinearGradientBrush>
+            <Style x:Key="TitleBarButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Width" Value="40" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="SettingsGroupHeader" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+                <Setter Property="Margin" Value="1,28,0,8" />
+            </Style>
+        </Grid.Resources>
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Escape" Invoked="Escape_Invoked" />
+        </Grid.KeyboardAccelerators>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <toolkit:TitleBar x:Name="AppTitleBar" Title="nawa" AutoConfigureCustomTitleBar="True" DisplayMode="Tall"
+            IsPaneButtonVisible="False" BackButtonClick="AppTitleBar_BackButtonClick">
+            <toolkit:TitleBar.Icon>
+                <ImageIcon Source="ms-appx:///Assets/Nawa.ico" />
+            </toolkit:TitleBar.Icon>
+            <toolkit:TitleBar.Content>
+                <AutoSuggestBox x:Name="SearchBox" QueryIcon="Find" MaxWidth="380" Margin="8,0" VerticalAlignment="Center"
+                    QuerySubmitted="Search_Submitted" AutomationProperties.Name="Search" />
+            </toolkit:TitleBar.Content>
+            <toolkit:TitleBar.Footer>
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <!-- Subtle buttons, like the caption buttons beside them: no fill or border until hovered -->
+                    <StackPanel.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Default">
+                                    <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Light">
+                                    <StaticResource x:Key="ButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+                                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="SubtleFillColorTransparentBrush" />
+                                </ResourceDictionary>
+                            </ResourceDictionary.ThemeDictionaries>
+                        </ResourceDictionary>
+                    </StackPanel.Resources>
+                    <ToggleButton x:Name="ShuffleToggle" Width="40" Height="32" Padding="0" VerticalAlignment="Center" Click="ShuffleToggle_Click"
+                        AutomationProperties.Name="Shuffle" ToolTipService.ToolTip="Shuffle the photos in the viewer">
+                        <FontIcon Glyph="&#xE8B1;" FontSize="16" />
+                    </ToggleButton>
+                    <ComboBox x:Name="ServicePicker" Width="170" Height="32" Margin="0,0,4,0" VerticalAlignment="Center" DisplayMemberPath="Name"
+                        AutomationProperties.Name="Wallpaper service" SelectionChanged="ServicePicker_SelectionChanged" />
+                    <Button x:Name="HistoryButton" Style="{StaticResource TitleBarButton}" Click="HistoryButton_Click"
+                        AutomationProperties.Name="History" ToolTipService.ToolTip="History">
+                        <FontIcon Glyph="&#xE81C;" FontSize="16" />
+                    </Button>
+                    <Button x:Name="SettingsButton" Style="{StaticResource TitleBarButton}" Click="SettingsButton_Click"
+                        AutomationProperties.Name="Settings" ToolTipService.ToolTip="Settings">
+                        <FontIcon Glyph="&#xE713;" FontSize="16" />
+                    </Button>
+                </StackPanel>
+            </toolkit:TitleBar.Footer>
+        </toolkit:TitleBar>
+
+        <Grid Grid.Row="1">
+            <!-- Browsing: the service's topics as tokens, then their photos -->
+            <Grid x:Name="BrowseView">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <toolkit:TokenView x:Name="TopicFilter" Margin="24,8,24,6" SelectionMode="Single" IsWrapped="True"
+                    AutomationProperties.Name="Topics" SelectionChanged="TopicFilter_SelectionChanged" />
+                <GridView x:Name="PhotoGrid" Grid.Row="1" Padding="18,6,18,18" SelectionMode="None"
+                    IsItemClickEnabled="True" ItemContainerStyle="{StaticResource TileStyle}"
+                    ContainerContentChanging="Grid_ContainerContentChanging" ItemClick="Photo_Click" SizeChanged="Grid_SizeChanged">
+                    <GridView.ItemTemplate>
+                        <DataTemplate x:DataType="services:Photo">
+                            <Grid CornerRadius="8" Background="Transparent"
+                                PointerEntered="Tile_PointerEntered" PointerExited="Tile_PointerExited">
+                                <toolkit:Shimmer CornerRadius="8" />
+                                <ProgressRing Width="28" Height="28" />
+                                <Image x:Name="TileImage" Source="{x:Bind Thumbnail}"
+                                    ImageOpened="TileImage_Opened" ImageFailed="TileImage_Failed" Stretch="UniformToFill"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border VerticalAlignment="Bottom" Padding="14,28,14,12" Background="{StaticResource TileShade}">
+                                    <TextBlock Text="{x:Bind Caption}" Foreground="White" FontSize="12"
+                                        TextTrimming="CharacterEllipsis" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+                <ProgressRing x:Name="Loading" Grid.Row="1" IsActive="False" />
+                <StackPanel x:Name="Message" Grid.Row="1" Visibility="Collapsed" Spacing="16" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock x:Name="MessageText" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center" />
+                    <Button x:Name="MessageButton" HorizontalAlignment="Center" Click="MessageButton_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- What the user has opened, saved or set as a wallpaper, filtered by one token at a time -->
+            <Grid x:Name="HistoryView" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Padding="24,8,24,6" ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <toolkit:TokenView x:Name="HistoryFilter" SelectionMode="Single" IsWrapped="True"
+                        AutomationProperties.Name="Filter history" SelectionChanged="HistoryFilter_SelectionChanged" />
+                    <Button x:Name="ClearHistoryButton" Grid.Column="1" Content="Clear history" VerticalAlignment="Center">
+                        <Button.Flyout>
+                            <Flyout x:Name="ClearHistoryFlyout">
+                                <StackPanel Spacing="12" MaxWidth="260">
+                                    <TextBlock Text="Clear your whole history? Saved files and wallpapers stay as they are."
+                                        TextWrapping="Wrap" />
+                                    <Button Content="Clear history" Click="ClearHistory_Click"
+                                        Style="{ThemeResource AccentButtonStyle}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+                <GridView x:Name="HistoryGrid" Grid.Row="1" Padding="18,6,18,18" SelectionMode="None"
+                    IsItemClickEnabled="True" ItemContainerStyle="{StaticResource TileStyle}"
+                    ContainerContentChanging="Grid_ContainerContentChanging" ItemClick="History_Click" SizeChanged="Grid_SizeChanged">
+                    <GridView.ItemTemplate>
+                        <DataTemplate x:DataType="local:HistoryEntry">
+                            <Grid CornerRadius="8" Background="Transparent"
+                                PointerEntered="Tile_PointerEntered" PointerExited="Tile_PointerExited">
+                                <toolkit:Shimmer CornerRadius="8" />
+                                <ProgressRing Width="28" Height="28" />
+                                <Image x:Name="TileImage" Source="{x:Bind Photo.Thumbnail}"
+                                    ImageOpened="TileImage_Opened" ImageFailed="TileImage_Failed" Stretch="UniformToFill"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border VerticalAlignment="Bottom" Padding="14,28,14,12" Background="{StaticResource TileShade}">
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Bind Photo.Caption}" Foreground="White" FontSize="12"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind Label}" Foreground="#D0FFFFFF" FontSize="11" Margin="0,2,0,0"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+                <TextBlock x:Name="HistoryEmpty" Grid.Row="1" Visibility="Collapsed" TextWrapping="Wrap" MaxWidth="420"
+                    TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+
+            <!-- Settings, in the cards Windows' own Settings app uses -->
+            <ScrollViewer x:Name="SettingsView" Visibility="Collapsed">
+                <StackPanel MaxWidth="1000" Padding="24,4,24,32" Spacing="4">
+                    <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" Margin="1,0,0,0" />
+
+                    <TextBlock Text="Appearance" Style="{StaticResource SettingsGroupHeader}" />
+                    <toolkit:SettingsCard Header="App theme" Description="Light, dark, or the same as Windows">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE790;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <ComboBox x:Name="ThemePicker" MinWidth="200" SelectionChanged="ThemePicker_SelectionChanged">
+                            <ComboBoxItem Content="Use Windows setting" Tag="system" />
+                            <ComboBoxItem Content="Light" Tag="light" />
+                            <ComboBoxItem Content="Dark" Tag="dark" />
+                        </ComboBox>
+                    </toolkit:SettingsCard>
+
+                    <TextBlock Text="Wallpaper" Style="{StaticResource SettingsGroupHeader}" />
+                    <toolkit:SettingsCard Header="Fit to desktop"
+                        Description="How a wallpaper is placed when it isn't the same shape as your screen">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE7F4;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <ComboBox x:Name="FitPicker" MinWidth="200" SelectionChanged="FitPicker_SelectionChanged">
+                            <ComboBoxItem Content="Fill" Tag="fill" />
+                            <ComboBoxItem Content="Fit" Tag="fit" />
+                            <ComboBoxItem Content="Stretch" Tag="stretch" />
+                            <ComboBoxItem Content="Center" Tag="center" />
+                            <ComboBoxItem Content="Tile" Tag="tile" />
+                            <ComboBoxItem Content="Span" Tag="span" />
+                        </ComboBox>
+                    </toolkit:SettingsCard>
+
+                    <TextBlock Text="Saving" Style="{StaticResource SettingsGroupHeader}" />
+                    <toolkit:SettingsCard x:Name="SaveFolderCard" Header="Save folder">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE838;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Open" Click="OpenSaveFolder_Click" />
+                            <Button Content="Change" Click="ChangeSaveFolder_Click" />
+                            <Button x:Name="ResetSaveFolderButton" Content="Reset" Click="ResetSaveFolder_Click" />
+                        </StackPanel>
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Save button" Description="What Save keeps. Every size is in its menu.">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE74E;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <ComboBox x:Name="SaveSizePicker" MinWidth="200" SelectionChanged="SaveSizePicker_SelectionChanged">
+                            <ComboBoxItem Content="Default size (up to 4K)" Tag="default" />
+                            <ComboBoxItem Content="Original" Tag="original" />
+                        </ComboBox>
+                    </toolkit:SettingsCard>
+
+                    <TextBlock Text="Browsing" Style="{StaticResource SettingsGroupHeader}" />
+                    <toolkit:SettingsCard Header="Shuffle" Description="Go through the photos in the viewer in a random order">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE8B1;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <ToggleSwitch x:Name="ShuffleSwitch" Toggled="ShuffleSwitch_Toggled" />
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Remember viewed photos" Description="Add the photos you open to History">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE890;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <ToggleSwitch x:Name="RememberViewedSwitch" Toggled="RememberViewedSwitch_Toggled" />
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Clear history" Description="Saved files and wallpapers stay as they are">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE74D;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <Button x:Name="SettingsClearHistoryButton" Content="Clear">
+                            <Button.Flyout>
+                                <Flyout x:Name="SettingsClearHistoryFlyout">
+                                    <StackPanel Spacing="12" MaxWidth="260">
+                                        <TextBlock Text="Clear your whole history?" TextWrapping="Wrap" />
+                                        <Button Content="Clear history" Click="ClearHistory_Click"
+                                            Style="{ThemeResource AccentButtonStyle}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </toolkit:SettingsCard>
+
+                    <TextBlock Text="Unsplash" Style="{StaticResource SettingsGroupHeader}" />
+                    <toolkit:SettingsCard Header="Access key"
+                        Description="Optional. With a key from unsplash.com/developers, nawa uses Unsplash's official API.">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE8D7;" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PasswordBox x:Name="AccessKeyBox" Width="240" PlaceholderText="No key"
+                                AutomationProperties.Name="Unsplash access key" />
+                            <Button Content="Save" Click="SaveAccessKey_Click" />
+                        </StackPanel>
+                    </toolkit:SettingsCard>
+
+                    <TextBlock Text="About" Style="{StaticResource SettingsGroupHeader}" />
+                    <toolkit:SettingsCard x:Name="AboutCard" Header="nawa">
+                        <toolkit:SettingsCard.HeaderIcon>
+                            <ImageIcon Source="ms-appx:///Assets/Nawa.ico" />
+                        </toolkit:SettingsCard.HeaderIcon>
+                        <HyperlinkButton Content="Third-party notices" Click="Notices_Click" />
+                    </toolkit:SettingsCard>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- The photo viewer: a FlipView of the photos it was opened from, with the pager kept in step -->
+            <Grid x:Name="Preview" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid x:Name="PreviewArea" Margin="24,8,24,0" CornerRadius="8" Background="Transparent">
+                    <FlipView x:Name="Flip" Background="Transparent" AutomationProperties.Name="Photos"
+                        SelectionChanged="Flip_SelectionChanged">
+                        <FlipView.ItemTemplate>
+                            <DataTemplate x:DataType="local:ViewerItem">
+                                <Grid DataContextChanged="ViewerPage_DataContextChanged">
+                                    <toolkit:Shimmer CornerRadius="8" />
+                                    <!-- The tile's small image, enlarged until the real one has loaded. Both fill
+                                         the page, so photos smaller than it are scaled up to fit. -->
+                                    <Image x:Name="ThumbImage" Source="{x:Bind Photo.Thumbnail}" Stretch="Uniform"
+                                        ImageOpened="ViewerThumb_Opened" />
+                                    <Image x:Name="FullImage" Source="{x:Bind Photo.Preview}" Stretch="Uniform" Opacity="0"
+                                        ImageOpened="ViewerImage_Opened" ImageFailed="ViewerImage_Failed" />
+                                    <ProgressRing Width="48" Height="48" />
+                                </Grid>
+                            </DataTemplate>
+                        </FlipView.ItemTemplate>
+                    </FlipView>
+                </Grid>
+                <PipsPager x:Name="Pager" Grid.Row="1" HorizontalAlignment="Center" Margin="0,16,0,4" MaxVisiblePips="9"
+                    PreviousButtonVisibility="Visible" NextButtonVisibility="Visible"
+                    AutomationProperties.Name="Photos" SelectedIndexChanged="Pager_SelectedIndexChanged" />
+                <Grid x:Name="ViewerBar" Grid.Row="2" Padding="24,8,24,24" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock TextTrimming="CharacterEllipsis">
+                            <Run x:Name="PreviewBy" />
+                            <Hyperlink x:Name="PhotographerLink"><Run x:Name="PhotographerName" /></Hyperlink>
+                            <Run x:Name="PreviewOn" />
+                            <Hyperlink x:Name="PhotoLink"><Run x:Name="ServiceName" /></Hyperlink>
+                        </TextBlock>
+                        <TextBlock x:Name="PreviewDetails" Style="{ThemeResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <SplitButton x:Name="SaveButton" Grid.Column="1" Content="Save" Click="Save_Click">
+                        <SplitButton.Flyout>
+                            <MenuFlyout Placement="TopEdgeAlignedRight">
+                                <MenuFlyoutSubItem x:Name="SaveAsMenu" Text="Save as" />
+                                <MenuFlyoutSubItem x:Name="SaveSizeMenu" Text="Save to folder" />
+                            </MenuFlyout>
+                        </SplitButton.Flyout>
+                    </SplitButton>
+                    <Button x:Name="LockButton" Grid.Column="2" Content="Set lock screen" Click="Lock_Click" />
+                    <Button x:Name="SetButton" Grid.Column="3" Content="Set as wallpaper" Click="Set_Click"
+                        Style="{ThemeResource AccentButtonStyle}" />
+                </Grid>
+            </Grid>
+
+            <InfoBar x:Name="Status" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="24,24,24,128">
+                <interactivity:Interaction.Behaviors>
+                    <behaviors:StackedNotificationsBehavior x:Name="Notifications" />
+                </interactivity:Interaction.Behaviors>
+            </InfoBar>
+        </Grid>
+    </Grid>
+</Window>
